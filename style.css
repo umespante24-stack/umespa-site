@@ -181,6 +181,10 @@ footer {
   margin: 5px 0;
 }
 
+.menu-toggle {
+  display: none;
+}
+
 .active {
   font-weight: bold;
   color: #ffcc00 !important;
@@ -427,29 +431,51 @@ img {
 @media (max-width: 768px) {
   header {
     flex-wrap: wrap;
-    justify-content: center;
-    text-align: center;
-    padding: 15px 5%;
-    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 5%;
   }
 
   .logo img {
-    height: 60px;
+    height: 55px;
+  }
+
+  .menu-toggle {
+    display: block;
+    background: transparent;
+    border: 2px solid var(--branco);
+    color: var(--branco);
+    font-size: 24px;
+    line-height: 1;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
   }
 
   nav.menu {
+    display: none;
     width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px 0;
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+    padding-top: 5px;
   }
 
-  nav a {
-    margin-left: 0;
-    margin-right: 0;
-    padding: 6px 10px;
-    font-size: 15px;
+  nav.menu.open {
+    display: flex;
+  }
+
+  nav.menu a {
+    margin: 0;
+    padding: 12px 5px;
+    font-size: 16px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  nav.menu a:last-child {
+    border-bottom: none;
   }
 
   .hero {
