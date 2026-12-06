@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://umespante24-stack.github.io/umespa-site/sitemap.xml
