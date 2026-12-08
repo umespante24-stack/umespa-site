@@ -1,189 +1,95 @@
+/* ==========================================================================
+   UMESPA — novo visual (redesign 2026)
+   Identidade mantida: Poppins, azul #0a1f62, vermelho #d90429, dourado #c9a227
+   Hierarquia de cor alinhada ao logo oficial (círculo vermelho, punho
+   erguido, multidão): vermelho é a cor de ação principal, dourado é o
+   detalhe de destaque e azul-marinho é a cor estrutural (header, títulos,
+   rodapé). A versão grafite ("RESISTÊNCIA") é referência de atitude e
+   não entra no visual principal.
+   Sistema: espaçamento consistente, hierarquia tipográfica clara,
+   cards uniformes, header fixo, responsivo (menu hambúrguer preservado).
+   ========================================================================== */
+
 :root {
+  /* Cores da marca */
   --azul: #0a1f62;
+  --azul-escuro: #071644;
+  --azul-claro: #14307e;
   --vermelho: #d90429;
+  --vermelho-escuro: #a80320;
   --dourado: #c9a227;
+  --dourado-escuro: #a8871d;
+  --amarelo: #ffcc00;
   --branco: #ffffff;
   --cinza: #f4f6f9;
+  --cinza-borda: #e6eaf2;
+  --texto: #2b3242;
+  --texto-suave: #5a6478;
+
+  /* Escala de espaçamento */
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 20px;
+  --space-lg: 32px;
+  --space-xl: 48px;
+  --space-2xl: 76px;
+
+  /* Raios e sombras */
+  --raio: 16px;
+  --raio-sm: 10px;
+  --sombra-card: 0 2px 10px rgba(10, 31, 98, 0.06);
+  --sombra-card-hover: 0 12px 28px rgba(10, 31, 98, 0.12);
+
+  --largura-max: 1140px;
 }
 
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: 'Poppins', sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--cinza);
-  color: #333;
+  color: var(--texto);
+  font-family: 'Poppins', sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
 }
 
+img {
+  max-width: 100%;
+}
+
+a {
+  color: var(--azul-claro);
+}
+
+::selection {
+  background: var(--dourado);
+  color: var(--azul);
+}
+
+:focus-visible {
+  outline: 3px solid var(--dourado);
+  outline-offset: 2px;
+}
+
+/* ---------- Header fixo ---------- */
 header {
   background: var(--azul);
-  padding: 15px 8%;
+  padding: 12px clamp(20px, 6%, 72px);
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-
-.logo img {
-  height: 90px;
-  width: auto;
-}
-
-nav a {
-  color: var(--branco);
-  text-decoration: none;
-  margin-left: 25px;
-  font-weight: 500;
-  transition: 0.3s;
-}
-
-nav a:hover {
-  color: var(--dourado);
-}
-
-.hero{
-margin-bottom:10px;
-
-background:
-linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)),
-url("img/fundo-umespa.png");
-
-background-size:cover;
-background-position:center;
-background-repeat:no-repeat;
-
-color:white;
-text-align:center;
-padding:160px 20px;
-position:relative;
-}
-.hero h1{
-font-size:56px;
-font-weight:700;
-letter-spacing:2px;
-margin-bottom:15px;
-}
-
-.hero p{
-font-size:20px;
-max-width:700px;
-margin:auto;
-margin-bottom:25px;
-opacity:0.95;
-}
-
-.btn{
-margin-bottom:25px;
-background:var(--dourado);
-color:white;
-padding:14px 32px;
-border-radius:8px;
-text-decoration:none;
-font-weight:600;
-transition:0.3s;
-display:inline-block;
-}
-
-.btn:hover{
-background:var(--vermelho);
-transform:translateY(-2px);
-}
-
-.section {
-  padding: 70px 8%;
-  background: white;
-}
-
-.section h2 {
-  color: var(--azul);
-  margin-bottom: 20px;
-  border-left: 5px solid var(--dourado);
-  padding-left: 10px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 25px;
-  margin-top: 30px;
-}
-
-.card {
-  background: white;
-  padding: 25px;
-  border-radius: 8px;
-  box-shadow: 0 5px 20px rgba(0,0,0,0.05);
-  transition: 0.3s;
-}
-
-.card:hover {
-  transform: translateY(-5px);
-}
-
-footer {
-  background: var(--azul);
-  color: white;
-  text-align: center;
-  padding: 25px;
-  margin-top: 40px;
-}
-
-.page {
-  padding: 60px 20px;
-  max-width: 1200px;
-  margin: auto;
-}
-
-.page h1 {
-  text-align: center;
-  margin-bottom: 40px;
-  font-size: 32px;
-  color: #003366;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 30px;
-}
-
-.card {
-  background: #ffffff;
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.1);
-  text-align: center;
-  transition: 0.3s;
-}
-
-.card:hover {
-  transform: translateY(-5px);
-}
-
-.card img {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  object-fit: cover;
-  margin-bottom: 15px;
-  border: 4px solid #003366;
-}
-
-.card h3 {
-  margin-bottom: 10px;
-  color: #002244;
-}
-
-.card p {
-  font-size: 14px;
-  margin: 5px 0;
-}
-
-.menu-toggle {
-  display: none;
-  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 16px rgba(5, 14, 46, 0.2);
 }
 
 .logo {
@@ -191,259 +97,643 @@ footer {
   min-width: 0;
 }
 
+.logo img {
+  height: 64px;
+  width: auto;
+  display: block;
+}
+
+nav.menu {
+  display: flex;
+  align-items: center;
+}
+
+nav a {
+  color: var(--branco);
+  text-decoration: none;
+  margin-left: 26px;
+  font-weight: 500;
+  font-size: 15px;
+  padding: 8px 2px;
+  position: relative;
+  transition: color 0.25s;
+  white-space: nowrap;
+}
+
+nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--dourado);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s;
+}
+
+nav a:hover {
+  color: var(--dourado);
+}
+
+nav a:hover::after {
+  transform: scaleX(1);
+}
+
 .active {
-  font-weight: bold;
-  color: #ffcc00 !important;
+  font-weight: 600;
+  color: var(--amarelo) !important;
 }
 
-body {
-    font-family: 'Poppins', sans-serif;
-}
-.posts{
-display:flex;
-gap:30px;
-flex-wrap:wrap;
-margin-top:30px;
+.active::after {
+  transform: scaleX(1);
 }
 
-.post{
-background:white;
-border-radius:8px;
-box-shadow:0 4px 10px rgba(0,0,0,0.1);
-width:300px;
-overflow:hidden;
+.menu-toggle {
+  display: none;
+  flex-shrink: 0;
 }
 
-.post img{
-width:100%;
-height:auto;
+/* ---------- Hero ---------- */
+.hero {
+  background:
+    linear-gradient(180deg, rgba(5, 14, 46, 0.78), rgba(10, 31, 98, 0.6)),
+    url("img/fundo-umespa.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: var(--branco);
+  text-align: center;
+  padding: 120px 24px 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
 }
 
-.post video{
-width:100%;
-}
-.hero-neac{
-background:linear-gradient(135deg,#1e3a8a,#ea580c,#f59e0b);
-color:white;
-text-align:center;
-padding:80px 20px;
-position:relative;
-overflow:hidden;
+.hero br {
+  display: none;
 }
 
-.hero-conteudo{
-position:relative;
-z-index:2;
+.hero h1 {
+  font-size: clamp(38px, 6vw, 56px);
+  font-weight: 700;
+  letter-spacing: 2px;
+  line-height: 1.05;
 }
 
-.logo-neac{
-width:140px;
-display:block;
-margin:0 auto 20px auto;
+.hero h1::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 4px;
+  background: var(--dourado);
+  border-radius: 2px;
+  margin: 18px auto 0;
 }
 
-.hero-neac h1{
-font-size:34px;
-margin-bottom:10px;
+.hero p {
+  font-size: clamp(16px, 2.4vw, 20px);
+  max-width: 720px;
+  opacity: 0.96;
+  line-height: 1.6;
 }
 
-.hero-neac p{
-font-size:16px;
-opacity:0.9;
+.hero p:last-of-type {
+  font-weight: 600;
+  color: var(--amarelo);
+  letter-spacing: 0.02em;
 }
 
-.icones-cultura{
-margin-top:20px;
-font-size:28px;
-display:flex;
-justify-content:center;
-gap:20px;
+/* ---------- Botões ---------- */
+/* Ação principal: vermelho da marca, texto branco (contraste do logo). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--vermelho);
+  color: var(--branco);
+  padding: 14px 32px;
+  border-radius: 999px;
+  border: 2px solid var(--vermelho);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  transition: background 0.25s, transform 0.25s, box-shadow 0.25s;
+  margin-bottom: 0;
 }
 
-.icones-cultura span{
-transition:0.3s;
-}
-.agenda-tabela{
-margin-top:30px;
-overflow-x:auto;
-}
-
-table{
-width:100%;
-border-collapse:collapse;
-background:white;
-box-shadow:0 4px 10px rgba(0,0,0,0.1);
+.btn:hover {
+  background: var(--vermelho-escuro);
+  border-color: var(--vermelho-escuro);
+  color: var(--branco);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(217, 4, 41, 0.35);
 }
 
-.icones-cultura span:hover{
-transform:scale(1.2);
+/* Segundo botão do hero: ação secundária em contorno */
+.hero a.btn:nth-of-type(2) {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.85);
+  color: var(--branco);
 }
 
-th{
-background:#ea580c;
-color:white;
-padding:12px;
-text-align:center;
+.hero a.btn:nth-of-type(2):hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--branco);
+  color: var(--branco);
+  box-shadow: none;
 }
 
-td{
-padding:12px;
-border-bottom:1px solid #ddd;
-text-align:center;
-}
-.timeline{
-max-width:900px;
-margin:auto;
-position:relative;
+/* ---------- Seções ---------- */
+.section {
+  padding: var(--space-2xl) 24px;
+  background: var(--branco);
 }
 
-.timeline::before{
-content:"";
-position:absolute;
-left:25px;
-top:0;
-width:4px;
-height:100%;
-background:var(--vermelho);
+.section:nth-of-type(even) {
+  background: var(--cinza);
 }
 
-.timeline-item{
-display:flex;
-margin-bottom:40px;
-position:relative;
+.section > * {
+  max-width: var(--largura-max);
+  margin-left: auto;
+  margin-right: auto;
 }
 
-.timeline-num{
-min-width:50px;
-height:50px;
-background:var(--vermelho);
-color:white;
-border-radius:50%;
-display:flex;
-align-items:center;
-justify-content:center;
-font-weight:bold;
-font-size:18px;
-margin-right:20px;
-z-index:2;
+.section h2 {
+  color: var(--azul);
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 600;
+  line-height: 1.25;
+  margin-bottom: var(--space-md);
+  border-left: 5px solid var(--dourado);
+  padding-left: 14px;
 }
 
-.timeline-content{
-background:white;
-padding:20px;
-border-radius:8px;
-box-shadow:0 4px 15px rgba(0,0,0,0.08);
+.section p {
+  margin-bottom: 14px;
 }
 
-.timeline-content h3{
-color:var(--azul);
-margin-bottom:10px;
+.section p:last-child {
+  margin-bottom: 0;
 }
 
-.timeline-content ul{
-margin-top:10px;
-padding-left:20px;
+/* ---------- Páginas internas ---------- */
+.page {
+  padding: 64px 24px 72px;
+  max-width: var(--largura-max);
+  margin: auto;
 }
 
-.timeline-content li{
-margin-bottom:5px;
+.page h1 {
+  text-align: center;
+  margin-bottom: var(--space-xl);
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 700;
+  color: var(--azul);
+  line-height: 1.2;
 }
 
-tr:hover{
-background:#f5f5f5;
+.page h1::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 4px;
+  background: var(--dourado);
+  border-radius: 2px;
+  margin: 16px auto 0;
+}
+
+.container {
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.container.centro {
+  text-align: center;
+}
+
+/* ---------- Grades e cards uniformes ---------- */
+.grid,
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 28px;
+  margin-top: var(--space-lg);
+}
+
+.card {
+  background: var(--branco);
+  padding: 24px;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-card);
+  text-align: center;
+  transition: transform 0.25s, box-shadow 0.25s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--sombra-card-hover);
+}
+
+.card h3 {
+  margin-bottom: 10px;
+  color: var(--azul);
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.card p {
+  font-size: 14px;
+  margin: 5px 0;
+  color: var(--texto-suave);
+}
+
+.card p strong {
+  color: var(--texto);
+}
+
+/* Fotos da diretoria: círculo com borda dourada */
+.cards .card img {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-bottom: 16px;
+  border: 4px solid var(--dourado);
+  box-shadow: 0 4px 12px rgba(10, 31, 98, 0.15);
+}
+
+/* Imagens de grade (entidades, loja): retângulo cheio */
+.grid .card {
+  text-align: left;
+  align-items: stretch;
+}
+
+.grid .card img {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.grid .card h3 {
+  font-size: 18px;
 }
 
 .entidade-card {
-  background: #fff;
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  background: var(--branco);
+  padding: 24px;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-card);
   text-align: center;
 }
 
-.btn-diario {
-  display: inline-block;
-  margin-top: 10px;
-  padding: 10px 15px;
-  background: #d71920;
-  color: white;
-  text-decoration: none;
-  border-radius: 8px;
-  font-weight: bold;
-}
-
-.ouvidoria-box {
-  background: #f5f5f5;
-  padding: 25px;
-  border-radius: 12px;
-  text-align: center;
-  margin-top: 30px;
-}
-
+/* ---------- Botões secundários ---------- */
+.btn-diario,
 .btn-ouvidoria {
-  display: inline-block;
-  margin-top: 15px;
-  padding: 12px 20px;
-  background: #d71920;
-  color: white;
-  font-weight: bold;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  padding: 12px 22px;
+  background: var(--vermelho);
+  color: var(--branco);
+  font-weight: 600;
+  font-size: 14px;
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: 999px;
+  transition: background 0.25s, transform 0.25s;
 }
 
+.btn-diario:hover,
 .btn-ouvidoria:hover {
-  background: #b5161c;
+  background: var(--vermelho-escuro);
+  transform: translateY(-2px);
 }
 
-.btn-diario:hover {
-  background: #b5161c;
-}
-.identidade::before{
-content:"UMESPA UMESPA UMESPA UMESPA";
-position:absolute;
-opacity:0.05;
-font-size:80px;
-width:100%;
-text-align:center;
-top:50%;
-left:0;
-transform:translateY(-50%);
-}
-.identidade{
-text-align:center;
-background:linear-gradient(135deg,#0a1f62,#d90429);
-color:white;
+/* ---------- Ouvidoria ---------- */
+.ouvidoria-box {
+  background: var(--branco);
+  border: 1px solid var(--cinza-borda);
+  padding: 32px 24px;
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-card);
+  text-align: center;
+  margin: 32px auto 0;
+  max-width: 720px;
 }
 
-.identidade h2{
-font-size:50px;
-letter-spacing:3px;
-margin-bottom:20px;
+.ouvidoria-box h2 {
+  color: var(--azul);
+  margin-bottom: 12px;
 }
 
-.destaque{
-font-size:24px;
-font-weight:bold;
-color:#ffcc00;
-margin-bottom:15px;
+/* ---------- Posts e destaques ---------- */
+.posts {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin-top: var(--space-lg);
 }
 
-
-/* ---------- Responsivo (celular e tablet) ---------- */
-img {
-  max-width: 100%;
+.post {
+  background: var(--branco);
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-card);
+  flex: 1 1 300px;
+  max-width: 360px;
+  overflow: hidden;
+  transition: transform 0.25s, box-shadow 0.25s;
 }
 
+.post:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--sombra-card-hover);
+}
+
+.post img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+
+.post video {
+  width: 100%;
+  display: block;
+}
+
+/* ---------- NEAC ---------- */
+.hero-neac {
+  background: linear-gradient(135deg, #1e3a8a, #ea580c, #f59e0b);
+  color: var(--branco);
+  text-align: center;
+  padding: 88px 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-conteudo {
+  position: relative;
+  z-index: 2;
+}
+
+.logo-neac {
+  width: 140px;
+  display: block;
+  margin: 0 auto 20px auto;
+}
+
+.hero-neac h1 {
+  font-size: clamp(26px, 4vw, 34px);
+  margin-bottom: 10px;
+}
+
+.hero-neac p {
+  font-size: 16px;
+  opacity: 0.92;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.icones-cultura {
+  margin-top: 20px;
+  font-size: 28px;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+.icones-cultura span {
+  transition: transform 0.25s;
+}
+
+.icones-cultura span:hover {
+  transform: scale(1.2);
+}
+
+.agenda-tabela {
+  margin-top: var(--space-lg);
+  overflow-x: auto;
+  border-radius: 14px;
+  box-shadow: var(--sombra-card);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--branco);
+}
+
+th {
+  background: #ea580c;
+  color: var(--branco);
+  padding: 14px 12px;
+  text-align: center;
+  font-weight: 600;
+}
+
+td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #eee;
+  text-align: center;
+}
+
+tr:nth-child(even) td {
+  background: #fafbfc;
+}
+
+tr:hover td {
+  background: #f5f5f5;
+}
+
+/* ---------- Linha do tempo (Como criar um Grêmio) ---------- */
+.timeline {
+  max-width: 900px;
+  margin: auto;
+  position: relative;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  top: 0;
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(var(--vermelho), var(--dourado));
+}
+
+.timeline-item {
+  display: flex;
+  margin-bottom: 32px;
+  position: relative;
+}
+
+.timeline-item:last-child {
+  margin-bottom: 0;
+}
+
+.timeline-num {
+  min-width: 48px;
+  height: 48px;
+  background: var(--vermelho);
+  color: var(--branco);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  margin-right: 20px;
+  z-index: 2;
+  box-shadow: 0 0 0 4px var(--branco), 0 4px 10px rgba(217, 4, 41, 0.3);
+  flex-shrink: 0;
+}
+
+.timeline-content {
+  background: var(--branco);
+  padding: 22px 24px;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 14px;
+  box-shadow: var(--sombra-card);
+  flex: 1;
+}
+
+.timeline-content h3 {
+  color: var(--azul);
+  margin-bottom: 10px;
+}
+
+.timeline-content ul {
+  margin-top: 10px;
+  padding-left: 20px;
+}
+
+.timeline-content li {
+  margin-bottom: 5px;
+}
+
+/* ---------- Identidade (faixa institucional) ---------- */
+.identidade {
+  text-align: center;
+  background: linear-gradient(135deg, var(--azul), var(--vermelho));
+  color: var(--branco);
+  padding: var(--space-2xl) 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.identidade::before {
+  content: "UMESPA UMESPA UMESPA UMESPA";
+  position: absolute;
+  opacity: 0.05;
+  font-size: 80px;
+  font-weight: 700;
+  width: 100%;
+  text-align: center;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.identidade h2 {
+  font-size: clamp(30px, 5vw, 50px);
+  letter-spacing: 3px;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.destaque {
+  font-size: clamp(18px, 2.6vw, 24px);
+  font-weight: 700;
+  color: var(--amarelo);
+  margin-bottom: 15px;
+  position: relative;
+}
+
+/* ---------- Estrutura interna ---------- */
+.estrutura-area {
+  background: var(--branco);
+  padding: 28px 30px;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-card);
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+.estrutura-area h3 {
+  color: var(--azul);
+  margin-bottom: 12px;
+  font-size: 20px;
+}
+
+.estrutura-area ul {
+  padding-left: 20px;
+}
+
+.estrutura-area li {
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
+.estrutura-intro {
+  max-width: 800px;
+  margin: 0 auto 40px auto;
+  text-align: center;
+  font-size: 16px;
+  color: var(--texto-suave);
+}
+
+.estrutura-nota {
+  max-width: 800px;
+  margin: 40px auto 0 auto;
+  text-align: center;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+
+/* ---------- Rodapé ---------- */
+footer {
+  background: var(--azul-escuro);
+  color: rgba(255, 255, 255, 0.85);
+  text-align: center;
+  padding: 36px 24px;
+  margin-top: 0;
+  border-top: 4px solid var(--dourado);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* ==========================================================================
+   Responsivo (celular e tablet) — menu hambúrguer preservado
+   ========================================================================== */
 @media (max-width: 768px) {
   header {
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 5%;
+    padding: 10px 16px;
   }
 
   .logo img {
-    height: 55px;
+    height: 52px;
   }
 
   .menu-toggle {
@@ -480,54 +770,56 @@ img {
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   }
 
+  nav.menu a::after {
+    display: none;
+  }
+
   nav.menu a:last-child {
     border-bottom: none;
   }
 
   .hero {
-    padding: 80px 20px;
-  }
-
-  .hero h1 {
-    font-size: 36px;
-  }
-
-  .hero p {
-    font-size: 16px;
+    padding: 72px 20px 64px;
+    gap: 12px;
   }
 
   .hero-neac {
-    padding: 50px 15px;
-  }
-
-  .hero-neac h1 {
-    font-size: 26px;
+    padding: 56px 16px;
   }
 
   .section {
-    padding: 40px 5%;
+    padding: 48px 20px;
   }
 
   .page {
-    padding: 40px 15px;
+    padding: 40px 16px;
   }
 
-  .page h1 {
-    font-size: 26px;
+  .grid,
+  .cards {
+    gap: 20px;
+  }
+
+  .card {
+    padding: 20px;
+  }
+
+  .cards .card img {
+    width: 104px;
+    height: 104px;
+  }
+
+  .grid .card img {
+    height: 170px;
   }
 
   .identidade h2 {
-    font-size: 32px;
     letter-spacing: 1px;
-  }
-
-  .destaque {
-    font-size: 18px;
   }
 
   .post {
     width: 100%;
-    max-width: 340px;
+    max-width: 360px;
     margin: 0 auto;
   }
 
@@ -536,7 +828,7 @@ img {
   }
 
   .timeline::before {
-    left: 20px;
+    left: 19px;
   }
 
   .timeline-num {
@@ -547,42 +839,44 @@ img {
   }
 
   .timeline-content {
-    padding: 15px;
+    padding: 16px 18px;
+  }
+
+  .estrutura-area {
+    padding: 22px 20px;
   }
 
   table {
     font-size: 14px;
   }
 
-  th, td {
-    padding: 8px;
+  th,
+  td {
+    padding: 10px 8px;
   }
 }
 
 @media (max-width: 480px) {
   .hero {
-    padding: 60px 15px;
-  }
-
-  .hero h1 {
-    font-size: 28px;
+    padding: 60px 16px 52px;
   }
 
   .btn {
-    padding: 12px 22px;
+    padding: 12px 24px;
     font-size: 15px;
+    width: 100%;
+    max-width: 320px;
   }
 
   .logo img {
-    height: 50px;
-  }
-
-  .card img {
-    width: 100px;
-    height: 100px;
+    height: 48px;
   }
 
   .section h2 {
-    font-size: 20px;
+    font-size: 21px;
+  }
+
+  .ouvidoria-box {
+    padding: 24px 18px;
   }
 }
