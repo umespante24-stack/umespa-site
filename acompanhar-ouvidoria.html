@@ -114,6 +114,12 @@ var SITUACOES = {
   encerrada: 'Encerrada'
 };
 
+function formatarData(iso) {
+  var partes = String(iso).split('-');
+  if (partes.length !== 3) { return iso; }
+  return partes[2] + '/' + partes[1] + '/' + partes[0];
+}
+
 function campo(rotulo, valor) {
   return '<p><span class="rotulo">' + rotulo + '</span><br><span class="valor">' + valor + '</span></p>';
 }
@@ -139,6 +145,12 @@ document.getElementById('form-acompanhar').addEventListener('submit', async func
     html += '<h3>' + manif.assunto + '</h3>';
     html += campo('Tipo', manif.tipo);
     html += campo('Protocolo', manif.protocolo);
+    if (manif.prazo_resposta_dias_uteis || manif.prazo_resposta) {
+      var prazo = '';
+      if (manif.prazo_resposta_dias_uteis) { prazo += manif.prazo_resposta_dias_uteis + ' dias úteis'; }
+      if (manif.prazo_resposta) { prazo += (prazo ? ' — limite em ' : 'Limite em ') + formatarData(manif.prazo_resposta); }
+      html += campo('Prazo de resposta', prazo);
+    }
     if (manif.atualizada_em) { html += campo('Última atualização', manif.atualizada_em); }
     if (manif.exemplo) { html += '<span class="exemplo-aviso">DADOS DE EXEMPLO — para testar a consulta</span>'; }
     resultado.innerHTML = html;
