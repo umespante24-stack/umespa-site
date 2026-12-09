@@ -31,6 +31,12 @@
 }
 </script>
 <link rel="stylesheet" href="style.css">
+<style>
+.filiacao-toggle { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 24px; }
+.tipo-btn { padding: 12px 24px; border: 2px solid var(--vermelho); border-radius: 999px; background: #fff; color: var(--vermelho); font-weight: 700; font-size: 15px; font-family: inherit; cursor: pointer; }
+.tipo-btn.ativo { background: var(--vermelho); color: #fff; }
+.form-embed { width: 100%; border: 0; border-radius: 12px; background: #fff; }
+</style>
 </head>
 <body>
 
@@ -54,20 +60,27 @@
 
 <section class="section">
 <h2>Filie-se à UMESPA</h2>
+<p>Escolha uma opção e preencha o formulário sem sair do site.</p>
+<div class="filiacao-toggle">
+<button type="button" class="tipo-btn ativo" id="btn-individual">Sou estudante</button>
+<button type="button" class="tipo-btn" id="btn-entidade">Represento uma entidade</button>
+</div>
 </section>
-  
-<section class="section">
+
+<section class="section" id="secao-individual">
 <h2>Filiação Individual</h2>
 <p>Podem se filiar estudantes secundaristas e universitários regularmente matriculados em Paulo Afonso.</p>
 <br>
-<a href="https://docs.google.com/forms/d/e/1FAIpQLSdvhD6tL85UshgPWoERhWO7W63HOVPIyvvEaL3Gl9mxN_UuBA/viewform" target="_blank" class="btn">Filiar-se</a>
+<iframe class="form-embed" src="https://docs.google.com/forms/d/e/1FAIpQLSdvhD6tL85UshgPWoERhWO7W63HOVPIyvvEaL3Gl9mxN_UuBA/viewform?embedded=true" height="2600" title="Formulário de filiação individual da UMESPA">Carregando…</iframe>
+<p>Se preferir, <a href="https://docs.google.com/forms/d/e/1FAIpQLSdvhD6tL85UshgPWoERhWO7W63HOVPIyvvEaL3Gl9mxN_UuBA/viewform" target="_blank" rel="noopener">abra o formulário em outra aba</a>.</p>
 </section>
 
-<section class="section">
+<section class="section" id="secao-entidade" style="display:none">
 <h2>Filiação de Entidade</h2>
 <p>Grêmios Estudantis, Centros Acadêmicos e Diretórios Acadêmicos do município.</p>
   <br>
-<a href="https://docs.google.com/forms/d/e/1FAIpQLSdIvGdIaq7353j-hEXPdIE-lZtlh1fkF6MbaA4J9DAF0wUYVA/viewform" target="_blank" class="btn">Filiar Entidade</a>
+<iframe class="form-embed" src="https://docs.google.com/forms/d/e/1FAIpQLSdIvGdIaq7353j-hEXPdIE-lZtlh1fkF6MbaA4J9DAF0wUYVA/viewform?embedded=true" height="900" title="Formulário de filiação de entidade da UMESPA">Carregando…</iframe>
+<p>Se preferir, <a href="https://docs.google.com/forms/d/e/1FAIpQLSdIvGdIaq7353j-hEXPdIE-lZtlh1fkF6MbaA4J9DAF0wUYVA/viewform" target="_blank" rel="noopener">abra o formulário em outra aba</a>.</p>
 </section>
   
 <footer>
@@ -81,6 +94,22 @@ document.querySelector('.menu-toggle').addEventListener('click', function () {
   this.setAttribute('aria-expanded', open ? 'true' : 'false');
   this.textContent = open ? '\u2715' : '\u2630';
 });
+</script>
+<script>
+(function () {
+  var btnInd = document.getElementById('btn-individual');
+  var btnEnt = document.getElementById('btn-entidade');
+  var secInd = document.getElementById('secao-individual');
+  var secEnt = document.getElementById('secao-entidade');
+  function mostrar(individual) {
+    secInd.style.display = individual ? '' : 'none';
+    secEnt.style.display = individual ? 'none' : '';
+    btnInd.classList.toggle('ativo', individual);
+    btnEnt.classList.toggle('ativo', !individual);
+  }
+  btnInd.addEventListener('click', function () { mostrar(true); });
+  btnEnt.addEventListener('click', function () { mostrar(false); });
+})();
 </script>
 </body>
 </html>
