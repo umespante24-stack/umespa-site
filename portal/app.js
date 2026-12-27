@@ -691,6 +691,26 @@ function secaoVencimentos(gremioId, limite) {
 }
 
 /* Aviso suave ao acessar: falta relatório/prestação do mês. */
+
+/* Prestação de contas mensal: mês anterior até o dia 5. */
+function prestacaoMesAnteriorPendente(gremioId) {
+  const anterior = deslocaMes(mesAtual(), -1);
+  return prestacaoDoMes(gremioId, anterior) ? null : anterior;
+}
+function avisoPrestacaoDia5(gremioId) {
+  const anterior = prestacaoMesAnteriorPendente(gremioId);
+  if (!anterior) return "";
+  const dia = new Date().getDate();
+  const prazo = "5 de " + nomeMes(mesAtual());
+  const atrasada = dia > 5;
+  return '<div class="' + (atrasada ? "erro" : "aviso") + '" style="margin-bottom:14px">' +
+    "<strong>Prestação de contas de " + esc(nomeMes(anterior)) + ":</strong> " +
+    (atrasada
+      ? "o prazo era " + esc(prazo) + " e ela ainda não foi lançada. Lance o quanto antes na aba Prestação de contas."
+      : "lance até " + esc(prazo) + " na aba Prestação de contas.") +
+    "</div>";
+}
+
 function avisoPendenciaMes(gremioId) {
   const falta = pendenciasDoMes(gremioId);
   if (!falta.length) return "";
@@ -988,6 +1008,22 @@ function ligarAcessos() {
   });
 }
 
+
+function secaoControlePrestacoes() {
+  if (!ehUmespa()) return "";
+  const anterior = deslocaMes(mesAtual(), -1);
+  const linhas = estado.gremios.map(function (g) {
+    const prest = prestacaoDoMes(g.id, anterior);
+    return '<div class="item"><div><strong>' + esc(g.sigla || g.nome) + "</strong>" +
+      '<div class="muted">' + esc(g.escola || "") + "</div></div>" +
+      "<div>" + (prest
+        ? selo("lançada · " + (ROTULOS.prestacao[prest.status] || prest.status), "selo-verde")
+        : selo("não lançada", "selo-vermelho")) + "</div></div>";
+  }).join("");
+  return '<div class="secao-titulo"><h2>Prestação de contas de ' + esc(nomeMes(anterior)) +
+    " (prazo: dia 5)</h2></div>" + '<div class="cartao">' + linhas + "</div>";
+}
+
 function telaInicio() {
   const abertas = estado.demandas.filter(function (d) { return d.status !== "resolvida"; });
   const prestPendentes = estado.prestacoes.filter(function (p) { return p.status === "enviada"; });
@@ -1069,6 +1105,7 @@ function telaInicio() {
         "</div>";
     }
 
+    html += secaoControlePrestacoes();
     html += secaoAcessos();
     html += secaoComunicados(podePublicarComunicado());
     if (umespaPode("calendario")) html += secaoCalendarioGeral();
@@ -1223,6 +1260,7 @@ function formularioNovoGremio() {
       const g = await db.inserir("gremios", {
         nome: campo(form, "nome"), sigla: campo(form, "sigla") || null,
         escola: campo(form, "escola"), instagram: campo(form, "instagram") || null,
+        link_diario_oficial: campo(form, "link_diario_oficial") || null,
         email_gremio: campo(form, "email_gremio") || null,
         email_presidente: campo(form, "email_presidente") || null,
         whatsapp_presidente: campo(form, "whatsapp_presidente") || null,
@@ -1326,6 +1364,7 @@ function abaFicha(caixa, g) {
       '<div><label>E-mail do presidente (pessoal)</label><input name="email_presidente" type="email" value="' + esc(g.email_presidente || "") + '"></div>' +
       '<div><label>WhatsApp do presidente</label><input name="whatsapp_presidente" value="' + esc(g.whatsapp_presidente || "") + '" placeholder="(75) 9...."></div>' +
       '<div><label>Instagram</label><input name="instagram" value="' + esc(g.instagram || "") + '" placeholder="@gremio..."></div>' +
+      '<div class="larga"><label>Diário Oficial do grêmio (link da pasta no Drive)</label><input name="link_diario_oficial" type="url" value="' + esc(g.link_diario_oficial || "") + '" placeholder="https://drive.google.com/..."></div>' +
       '<div><label>CNPJ (se tiver)</label><input name="cnpj" value="' + esc(g.cnpj || "") + '"></div>' +
       '<div><label>Situação da filiação à UMESPA</label><select name="situacao_filiacao">' +
         opcoes(ROTULOS.filiacao, g.situacao_filiacao) + "</select></div>" +
@@ -1417,6 +1456,50 @@ function dadosPessoa(form) {
   };
 }
 
+
+function textoAto(g, d, tipo) {
+  const hojeFmt = new Date().toLocaleDateString("pt-BR",
+    { day: "numeric", month: "long", year: "numeric" });
+  const dados = [d.cpf ? "CPF " + d.cpf : "",
+    d.data_nascimento ? "nascido(a) em " + fmtData(d.data_nascimento) : ""]
+    .filter(Boolean).join(", ");
+  if (tipo === "nomeacao") {
+    return "ATO DE NOMEAÇÃO — " + (g.sigla || g.nome) + "\n\n" +
+      "Fica nomeado(a) " + d.nome_ocupante + (dados ? " (" + dados + ")" : "") +
+      " para o cargo de " + d.cargo + " do " + g.nome + ", " + (g.escola || "") +
+      ", com início em " + (d.inicio ? fmtData(d.inicio) : hojeFmt) + ".\n\n" +
+      "Paulo Afonso/BA, " + hojeFmt + ".";
+  }
+  return "ATO DE EXONERAÇÃO — " + (g.sigla || g.nome) + "\n\n" +
+    "Fica exonerado(a) " + d.nome_ocupante + (dados ? " (" + dados + ")" : "") +
+    " do cargo de " + d.cargo + " do " + g.nome + ", " + (g.escola || "") +
+    ", com efeitos a partir de " + (d.fim ? fmtData(d.fim) : hojeFmt) + ".\n\n" +
+    "Paulo Afonso/BA, " + hojeFmt + ".";
+}
+function secaoDiarioOficial(g) {
+  const todos = estado.diretoria.filter(function (d) { return d.gremio_id === g.id; });
+  let html = '<div class="cartao" style="margin-top:14px"><h3>Diário Oficial — atos de nomeação e exoneração</h3>' +
+    '<p class="muted">Cada nomeação (preencher cargo) e exoneração (encerrar/trocar ocupante) gera um ato. ' +
+    "Copie ou baixe o texto e publique na pasta do Diário Oficial do grêmio no Drive.</p>" +
+    (g.link_diario_oficial
+      ? '<p><a href="' + esc(g.link_diario_oficial) + '" target="_blank" rel="noopener">Abrir o Diário Oficial no Drive</a></p>'
+      : '<p class="muted">Link do Diário Oficial ainda não cadastrado — informe na aba Ficha.</p>');
+  if (!todos.length) html += '<div class="vazio">Nenhum ato ainda.</div>';
+  todos.forEach(function (d) {
+    html += '<div class="item"><div><strong>Nomeação</strong> — ' + esc(d.cargo) +
+      "<div>" + esc(d.nome_ocupante) + '</div><div class="muted">desde ' +
+      (d.inicio ? fmtData(d.inicio) : "?") + "</div></div>" +
+      '<div class="acoes"><button class="btn btn-small btn-ghost" data-ato="nomeacao" data-id="' + d.id + '">Copiar ato</button></div></div>';
+    if (!d.atual) {
+      html += '<div class="item"><div><strong>Exoneração</strong> — ' + esc(d.cargo) +
+        "<div>" + esc(d.nome_ocupante) + '</div><div class="muted">até ' +
+        (d.fim ? fmtData(d.fim) : "?") + "</div></div>" +
+        '<div class="acoes"><button class="btn btn-small btn-ghost" data-ato="exoneracao" data-id="' + d.id + '">Copiar ato</button></div></div>';
+    }
+  });
+  return html + "</div>";
+}
+
 /* ---------- Diretoria ---------- */
 
 function abaDiretoria(caixa, g) {
@@ -1462,6 +1545,7 @@ function abaDiretoria(caixa, g) {
     '<div class="form-grid">' +
       "<div><label>Cargo</label><select name=\"cargo\">" +
         vagos.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("") +
+        '<option value="__coordenador">Coordenador(a) (digitar a área abaixo)</option>' +
         '<option value="__outro">Outro cargo (digitar abaixo)</option></select></div>' +
       '<div><label>Outro cargo</label><input name="cargo_outro" placeholder="Só se escolheu “Outro”"></div>' +
       '<div><label>Nome de quem ocupa *</label><input name="nome_ocupante" required></div>' +
@@ -1482,7 +1566,17 @@ function abaDiretoria(caixa, g) {
       }).join("") + "</div>";
   }
 
+  html += secaoDiarioOficial(g);
   caixa.innerHTML = html;
+  caixa.querySelectorAll("[data-ato]").forEach(function (b) {
+    b.addEventListener("click", async function () {
+      const d = estado.diretoria.find(function (x) { return x.id === b.getAttribute("data-id"); });
+      try {
+        await navigator.clipboard.writeText(textoAto(g, d, b.getAttribute("data-ato")));
+        toast("Ato copiado. Cole no documento do Diário Oficial no Drive.");
+      } catch (e) { toast("Não foi possível copiar automaticamente."); }
+    });
+  });
 
   const formCargo = document.getElementById("form-cargo");
   if (formCargo) formCargo.addEventListener("submit", async function (ev) {
@@ -1490,6 +1584,10 @@ function abaDiretoria(caixa, g) {
     const form = ev.target;
     let cargo = campo(form, "cargo");
     if (cargo === "__outro") cargo = campo(form, "cargo_outro");
+    if (cargo === "__coordenador") {
+      const area = campo(form, "cargo_outro");
+      cargo = area ? "Coordenador(a) de " + area : "Coordenador(a)";
+    }
     if (!cargo) { toast("Informe o cargo."); return; }
     try {
       await db.inserir("diretoria", {
@@ -1931,7 +2029,7 @@ function abaInicioGremio(caixa, g) {
     return d.gremio_id === g.id && d.atual;
   }).length;
 
-  let html = (ehUmespa() ? "" : avisoPendenciaMes(g.id)) +
+  let html = avisoPrestacaoDia5(g.id) + (ehUmespa() ? "" : avisoPendenciaMes(g.id)) +
     '<div class="grade grade-4">' +
     cartaoNumero("Demandas abertas", abertas.length, "da escola") +
     cartaoNumero("Diretoria", cargosPreenchidos + " de 13", "cargos preenchidos") +
