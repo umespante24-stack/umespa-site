@@ -568,7 +568,7 @@ function vencimentos(gremioId) {
   const atual = mesAtual(), anterior = deslocaMes(atual, -1);
 
   gremios.forEach(function (g) {
-    if (!prestacaoDoMes(g.id, anterior)) {
+    if (anterior >= INICIO_COBRANCA && !prestacaoDoMes(g.id, anterior)) {
       const vence = atual + "-10";
       itens.push({ tipo: "prestacao", gremio_id: g.id, aba: "prestacoes",
         titulo: "Prestação de contas de " + nomeMes(anterior) + " pendente",
@@ -744,12 +744,13 @@ function presidenteDe(gremioId) {
 
 async function carregarDados() {
   const [gremios, diretoria, demandas, prestacoes, relatorios,
-         atas, eventos, solicitacoes, comunicados, leituras] = await Promise.all([
+         atas, eventos, solicitacoes, comunicados, leituras, perfis] = await Promise.all([
     db.listar("gremios"), db.listar("diretoria"), db.listar("demandas"),
     db.listar("prestacoes_contas"), db.listar("relatorios_atividades"),
     db.listar("atas_documentos"), db.listar("eventos"),
     db.listar("solicitacoes_oficio"),
     db.listar("comunicados"), db.listar("leitura_comunicados"),
+    db.listar("profiles").catch(function () { return []; }),
   ]);
   estado.gremios = gremios.sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); });
   estado.diretoria = diretoria;
@@ -764,6 +765,7 @@ async function carregarDados() {
   estado.solicitacoes = solicitacoes;
   estado.comunicados = comunicados;
   estado.leituras = leituras;
+  estado.perfis = perfis || [];
 }
 
 function render() {
@@ -984,12 +986,45 @@ function secaoAcessos() {
     "</div>" +
     '<div id="acesso-msg"></div>' +
     '<button class="btn btn-primary" type="submit" style="margin-top:14px">Salvar acesso</button>' +
-    "</form></div>";
+    "</form></div>" +
+    '<div class="secao-titulo"><h2>Acessos cadastrados (' + (estado.perfis || []).length + ")</h2></div>" +
+    '<div class="cartao">' +
+    ((estado.perfis || []).length
+      ? estado.perfis.map(function (u) {
+          return '<div class="item"><div><strong>' + esc(u.nome) + "</strong> " +
+            selo(ROTULOS_PAPEL[u.papel] || u.papel, "selo-azul") +
+            '<div class="muted">' + esc(u.email || "") +
+            (u.cargo ? " · " + esc(u.cargo) : "") +
+            (u.gremio_id ? " · " + esc(nomeGremio(u.gremio_id)) : " · UMESPA") +
+            (u.trocar_senha ? " · senha temporária, aguardando primeiro acesso" : "") +
+            '</div></div><div class="acoes">' +
+            '<button class="btn btn-small" data-alterar-acesso="' + u.id + '">Alterar senha</button>' +
+            "</div></div>";
+        }).join("")
+      : '<div class="vazio">Nenhum acesso cadastrado.</div>') +
+    "</div>";
 }
 
 function ligarAcessos() {
   const form = document.getElementById("form-acesso");
   if (!form) return;
+  document.querySelectorAll("[data-alterar-acesso]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      const u = (estado.perfis || []).find(function (x) {
+        return x.id === b.getAttribute("data-alterar-acesso");
+      });
+      if (!u) return;
+      form.elements.nome.value = u.nome || "";
+      form.elements.email.value = u.email || "";
+      form.elements.papel.value = u.papel;
+      form.elements.gremio_id.value = u.gremio_id || "";
+      form.elements.cargo.value = u.cargo || "";
+      form.elements.senha.value = "";
+      form.elements.senha.focus();
+      form.scrollIntoView({ behavior: "smooth" });
+      toast("Digite a nova senha e clique em Salvar acesso.");
+    });
+  });
   form.addEventListener("submit", async function (ev) {
     ev.preventDefault();
     const msg = document.getElementById("acesso-msg");
