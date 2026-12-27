@@ -18,5 +18,5 @@
 
 window.UMESPA_CONFIG = {
   SUPABASE_URL: "https://vystyiopdupmutzftryi.supabase.co",        // ex.: https://abcdefgh.supabase.co
-  SUPABASE_ANON_KEY: "sb_publishable_eC1Yx3cB5Qb8cYFqYbD8hQ_7Hc8g4rF",    // chave "anon public" do projeto
+  SUPABASE_ANON_KEY: "sb_publishable_xehooh7z_H39BgpdVyYQRw_fG83RsQT",    // chave "anon public" do projeto
 };
