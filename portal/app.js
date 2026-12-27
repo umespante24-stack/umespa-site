@@ -1093,11 +1093,20 @@ function telaInicio() {
       cartoes.push(cartaoNumero("Próximos eventos",
         estado.eventos.filter(function (e) { return e.data_evento >= hoje(); }).length,
         "gerais e dos grêmios"));
+    const abaU = estado.abaUmespa || "inicio";
+    const menuU = [["inicio", "Início"], ["gremios", "Grêmios"],
+      ["calendario", "Calendário"], ["comunicados", "Comunicados"],
+      ["relatorio", "Relatório mensal"]]
+      .concat(ehAdmin() ? [["acessos", "Acessos"]] : []);
     html += "<h1>Painel da UMESPA</h1>" +
+      '<nav class="abas">' + menuU.map(function (m) {
+        return '<button class="aba' + (abaU === m[0] ? " ativa" : "") +
+          '" data-aba-umespa="' + m[0] + '">' + m[1] + "</button>";
+      }).join("") + "</nav>" +
       '<p class="muted">Você acessa como <strong>' + esc(ROTULOS_PAPEL[papel()] || papel()) +
       "</strong>. " + esc(textoDoPapel()) +
       " Clique num grêmio para abrir as abas da sua pasta.</p>" +
-      '<div class="grade grade-4">' + cartoes.join("") + "</div>";
+      (abaU === "inicio" ? '<div class="grade grade-4">' + cartoes.join("") + "</div>" : "");
 
     const filas = [];
     if (umespaPode("oficios")) oficiosPend.forEach(function (o) {
@@ -1124,12 +1133,13 @@ function telaInicio() {
         '<div class="acoes"><button class="btn btn-small" data-abrir-gremio="' +
         r.gremio_id + '" data-aba="relatorios">Abrir</button></div></div>');
     });
-    if (filas.length) {
+    if (abaU === "inicio" && filas.length) {
       html += '<div class="secao-titulo"><h2>Pendências da sua pasta</h2></div>' +
         '<div class="cartao">' + filas.join("") + "</div>";
     }
 
-    html += secaoVencimentos(null, 8) + secaoRelatorioMensal();
+    if (abaU === "inicio") html += secaoVencimentos(null, 8);
+    if (abaU === "relatorio") html += secaoRelatorioMensal();
 
     if (ehAdmin()) {
       const aguardandoPres = estado.prestacoes.concat(estado.relatorios, estado.atas)
@@ -1141,7 +1151,7 @@ function telaInicio() {
       }
     }
 
-    if (umespaPode("demandas") && abertas.length) {
+    if (abaU === "inicio" && umespaPode("demandas") && abertas.length) {
       html += '<div class="secao-titulo"><h2>Demandas abertas dos grêmios</h2></div>' +
         '<div class="cartao">' +
         abertas.slice(0, 8).map(function (d) { return itemDemanda(d, true); }).join("") +
@@ -1149,11 +1159,11 @@ function telaInicio() {
     }
 
     html = html.replace('<main class="conteudo">', '<main class="conteudo">' + avisoEventosNovos());
-    html += secaoControlePrestacoes();
-    html += secaoAcessos();
-    html += secaoComunicados(podePublicarComunicado());
-    if (umespaPode("calendario")) html += secaoCalendarioGeral();
-    else {
+    if (abaU === "inicio") html += secaoControlePrestacoes();
+    if (abaU === "acessos") html += secaoAcessos();
+    if (abaU === "comunicados") html += secaoComunicados(podePublicarComunicado());
+    if (abaU === "calendario" && umespaPode("calendario")) html += secaoCalendarioGeral();
+    else if (abaU === "calendario") {
       const proximos = estado.eventos.filter(function (e) {
         return e.data_evento >= hoje() && !e.gremio_id;
       }).slice(0, 3);
@@ -1163,7 +1173,7 @@ function telaInicio() {
           proximos.map(function (e) { return itemEvento(e, true); }).join("") + "</div>";
     }
 
-    html += '<div class="secao-titulo"><h2>Grêmios filiados</h2>' +
+    if (abaU === "gremios") html += '<div class="secao-titulo"><h2>Grêmios filiados</h2>' +
       (umespaPode("novo_gremio")
         ? '<button class="btn btn-primary btn-small" data-acao="novo-gremio">Cadastrar grêmio</button>'
         : "") + "</div>" +
@@ -1254,6 +1264,12 @@ function telaInicio() {
   html += "</main>" + rodape();
   $app.innerHTML = html;
   ligarSair();
+  document.querySelectorAll("[data-aba-umespa]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      estado.abaUmespa = b.getAttribute("data-aba-umespa");
+      render();
+    });
+  });
   ligarAbrirGremio();
 
   const btnNovo = document.querySelector('[data-acao="novo-gremio"]');
