@@ -546,8 +546,10 @@ function relatorioDoMes(gremioId, ref) {
   });
 }
 /* Cobrança suave: o que falta neste mês (e no anterior, p/ prestação). */
+const INICIO_COBRANCA = "2027-01";
 function pendenciasDoMes(gremioId) {
   const atual = mesAtual(), anterior = deslocaMes(atual, -1);
+  if (atual < INICIO_COBRANCA) return [];
   const falta = [];
   if (!prestacaoDoMes(gremioId, anterior))
     falta.push("prestação de contas de " + nomeMes(anterior));
@@ -694,7 +696,14 @@ function secaoVencimentos(gremioId, limite) {
 
 /* Prestação de contas mensal: mês anterior até o dia 5. */
 function prestacaoMesAnteriorPendente(gremioId) {
+  if (deslocaMes(mesAtual(), -1) < INICIO_COBRANCA) return null;
   const anterior = deslocaMes(mesAtual(), -1);
+  if (anterior < INICIO_COBRANCA) {
+    return '<div class="secao-titulo"><h2>Prestação de contas mensal</h2></div>' +
+      '<div class="cartao"><p class="muted">A cobrança mensal começa em janeiro de 2027 ' +
+      "(prestação de janeiro até 5 de fevereiro), sem retroativo. Até lá, cada presidente " +
+      "cadastra na ficha do grêmio o saldo em caixa atual, para a transição de gestão.</p></div>";
+  }
   return prestacaoDoMes(gremioId, anterior) ? null : anterior;
 }
 function avisoPrestacaoDia5(gremioId) {
@@ -1321,6 +1330,8 @@ function formularioNovoGremio() {
         nome: campo(form, "nome"), sigla: campo(form, "sigla") || null,
         escola: campo(form, "escola"), instagram: campo(form, "instagram") || null,
         link_diario_oficial: campo(form, "link_diario_oficial") || null,
+        saldo_caixa: campo(form, "saldo_caixa") === "" ? null
+          : parseFloat(campo(form, "saldo_caixa").replace(".", "").replace(",", ".")),
         email_gremio: campo(form, "email_gremio") || null,
         email_presidente: campo(form, "email_presidente") || null,
         whatsapp_presidente: campo(form, "whatsapp_presidente") || null,
@@ -1424,6 +1435,7 @@ function abaFicha(caixa, g) {
       '<div><label>E-mail do presidente (pessoal)</label><input name="email_presidente" type="email" value="' + esc(g.email_presidente || "") + '"></div>' +
       '<div><label>WhatsApp do presidente</label><input name="whatsapp_presidente" value="' + esc(g.whatsapp_presidente || "") + '" placeholder="(75) 9...."></div>' +
       '<div><label>Instagram</label><input name="instagram" value="' + esc(g.instagram || "") + '" placeholder="@gremio..."></div>' +
+      '<div><label>Saldo em caixa atual (R$)</label><input name="saldo_caixa" inputmode="decimal" value="' + esc(g.saldo_caixa != null ? String(g.saldo_caixa).replace(".", ",") : "") + '" placeholder="0,00"></div>' +
       '<div class="larga"><label>Diário Oficial do grêmio (link da pasta no Drive)</label><input name="link_diario_oficial" type="url" value="' + esc(g.link_diario_oficial || "") + '" placeholder="https://drive.google.com/..."></div>' +
       '<div><label>CNPJ (se tiver)</label><input name="cnpj" value="' + esc(g.cnpj || "") + '"></div>' +
       '<div><label>Situação da filiação à UMESPA</label><select name="situacao_filiacao">' +
@@ -1894,6 +1906,16 @@ function abaPrestacoes(caixa, g) {
     "</div>" +
     '<button class="btn btn-primary" type="submit" style="margin-top:14px">Enviar prestação</button></form>';
 
+  const somaSaldos = lista.reduce(function (t, p) {
+    return t + (p.saldo != null ? p.saldo : (p.receitas || 0) - (p.despesas || 0));
+  }, 0);
+  html += '<div class="aviso" style="margin-top:14px"><strong>Caixa do grêmio:</strong> ' +
+    (g.saldo_caixa != null
+      ? "saldo inicial cadastrado de " + fmtMoeda(g.saldo_caixa) +
+        " + saldos das prestações " + fmtMoeda(somaSaldos) +
+        " = <strong>" + fmtMoeda(Number(g.saldo_caixa) + somaSaldos) + "</strong>."
+      : "saldo inicial ainda não cadastrado. O presidente cadastra na ficha do grêmio " +
+        "quanto há em caixa hoje, para a transição de gestão.") + "</div>";
   const listaAno = filtrarPorAno("prestacoes", lista, "periodo_fim");
   html += '<div class="cartao" style="margin-top:14px"><h3>Prestações enviadas (' + lista.length + ")</h3>" +
     filtroAnoHTML("prestacoes", lista, "periodo_fim");
