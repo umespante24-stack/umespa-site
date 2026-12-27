@@ -1810,9 +1810,11 @@ function abaPrestacoes(caixa, g) {
     html += "</tbody></table></div>";
   }
   html += "</div>";
+  html += secaoRelatorioConsolidado(g);
   caixa.innerHTML = html;
   ligarVerArquivo(caixa);
   ligarFiltroAno(caixa);
+  ligarRelatorioConsolidado(caixa, g);
 
   const formPrestacao = document.getElementById("form-prestacao");
   if (formPrestacao) formPrestacao.addEventListener("submit", async function (ev) {
@@ -1857,6 +1859,111 @@ function abaPrestacoes(caixa, g) {
 
 /* ---------- Relatórios de atividades ---------- */
 
+
+function textoRelatorioGremio(g, ref, anual) {
+  const noPeriodo = function (data) {
+    if (!data) return false;
+    return anual ? String(data).slice(0, 4) === ref : String(data).slice(0, 7) === ref;
+  };
+  const rels = estado.relatorios.filter(function (r) {
+    return r.gremio_id === g.id && noPeriodo(r.data_atividade);
+  }).sort(function (a, b) { return String(a.data_atividade).localeCompare(String(b.data_atividade)); });
+  const prests = estado.prestacoes.filter(function (p) {
+    return p.gremio_id === g.id && noPeriodo(p.periodo_fim);
+  });
+  const demandas = estado.demandas.filter(function (d) {
+    return d.gremio_id === g.id && noPeriodo(d.criado_em);
+  });
+  const atos = estado.diretoria.filter(function (d) {
+    return d.gremio_id === g.id && (noPeriodo(d.inicio) || noPeriodo(d.fim));
+  });
+  const titulo = anual ? "RELATÓRIO ANUAL DE ATIVIDADES — " + ref
+    : "RELATÓRIO MENSAL DE ATIVIDADES — " + nomeMes(ref);
+  let t = titulo + "\n" + g.nome + " (" + (g.sigla || "") + ") — " + (g.escola || "") +
+    "\nPresidente: " + presidenteDe(g.id) + "\n\n";
+  t += "ATIVIDADES REALIZADAS (" + rels.length + ")\n";
+  if (!rels.length) t += "Nenhuma atividade registrada no período.\n";
+  rels.forEach(function (r) {
+    t += "\n• " + fmtData(r.data_atividade) + " — " + r.titulo +
+      (r.pasta ? " (" + r.pasta + ")" : "") + "\n";
+    if (r.local) t += "  Local: " + r.local + "\n";
+    if (r.objetivo) t += "  Objetivo: " + r.objetivo + "\n";
+    if (r.descricao) t += "  " + r.descricao + "\n";
+    if (r.participantes) t += "  Participantes: " + r.participantes + "\n";
+    if (r.publico_alcancado) t += "  Público alcançado: " + r.publico_alcancado + "\n";
+    if (r.resultados) t += "  Resultados: " + r.resultados + "\n";
+    if (r.link_fotos) t += "  Fotos: " + r.link_fotos + "\n";
+  });
+  t += "\nPRESTAÇÃO DE CONTAS\n";
+  if (!prests.length) t += "Nenhuma prestação registrada no período.\n";
+  prests.forEach(function (p) {
+    const saldo = p.saldo != null ? p.saldo : (p.receitas || 0) - (p.despesas || 0);
+    t += "• " + fmtData(p.periodo_inicio) + " a " + fmtData(p.periodo_fim) +
+      ": receitas " + fmtMoeda(p.receitas) + ", despesas " + fmtMoeda(p.despesas) +
+      ", saldo " + fmtMoeda(saldo) + " (" +
+      (ROTULOS.prestacao[p.status] || p.status) + ")\n";
+    if (p.descricao) t += "  " + p.descricao + "\n";
+  });
+  t += "\nDEMANDAS DA ESCOLA (" + demandas.length + " novas no período, " +
+    demandas.filter(function (d) { return d.status === "resolvida"; }).length + " resolvidas)\n";
+  demandas.forEach(function (d) {
+    t += "• " + d.titulo + " — " + (ROTULOS.demanda[d.status] || d.status) + "\n";
+  });
+  if (atos.length) {
+    t += "\nATOS DE NOMEAÇÃO E EXONERAÇÃO\n";
+    atos.forEach(function (d) {
+      if (noPeriodo(d.inicio)) t += "• Nomeação: " + d.nome_ocupante + " — " + d.cargo +
+        " (desde " + fmtData(d.inicio) + ")\n";
+      if (d.fim && noPeriodo(d.fim)) t += "• Exoneração: " + d.nome_ocupante + " — " +
+        d.cargo + " (até " + fmtData(d.fim) + ")\n";
+    });
+  }
+  t += "\nPaulo Afonso/BA, " + new Date().toLocaleDateString("pt-BR",
+    { day: "numeric", month: "long", year: "numeric" }) + ".";
+  return t;
+}
+function secaoRelatorioConsolidado(g) {
+  const meses = [];
+  for (let i = 0; i < 12; i++) meses.push(deslocaMes(mesAtual(), -i));
+  const ano = String(new Date().getFullYear());
+  return '<div class="cartao" style="margin-top:14px"><h3>Relatório mensal e anual do grêmio</h3>' +
+    '<p class="muted">Gerado automaticamente dos relatórios de atividade, da prestação de contas, ' +
+    "das demandas e dos atos do período. O presidente emite, copia ou baixa e publica no Diário Oficial " +
+    "do grêmio, prestando contas à diretoria e aos estudantes.</p>" +
+    '<div class="form-grid"><div><label>Mês do relatório mensal</label>' +
+    '<select id="cons-mes">' + meses.map(function (m) {
+      return '<option value="' + m + '">' + nomeMes(m) + "</option>";
+    }).join("") + "</select></div></div>" +
+    '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+      '<button class="btn btn-small" data-cons="mensal-copiar">Copiar relatório mensal</button>' +
+      '<button class="btn btn-small" data-cons="mensal-baixar">Baixar mensal (.txt)</button>' +
+      '<button class="btn btn-small" data-cons="anual-copiar">Copiar relatório anual ' + ano + "</button>" +
+      '<button class="btn btn-small" data-cons="anual-baixar">Baixar anual (.txt)</button>' +
+      (g.link_diario_oficial
+        ? '<a class="btn btn-small btn-ghost" href="' + esc(g.link_diario_oficial) +
+          '" target="_blank" rel="noopener">Abrir Diário Oficial no Drive</a>' : "") +
+    "</div></div>";
+}
+function ligarRelatorioConsolidado(caixa, g) {
+  caixa.querySelectorAll("[data-cons]").forEach(function (b) {
+    b.addEventListener("click", async function () {
+      const tipo = b.getAttribute("data-cons");
+      const anual = tipo.indexOf("anual") === 0;
+      const ref = anual ? String(new Date().getFullYear())
+        : document.getElementById("cons-mes").value;
+      const texto = textoRelatorioGremio(g, ref, anual);
+      if (tipo.indexOf("copiar") > -1) {
+        try {
+          await navigator.clipboard.writeText(texto);
+          toast("Relatório copiado. Cole no Diário Oficial do grêmio no Drive.");
+        } catch (e) { toast("Não foi possível copiar automaticamente."); }
+      } else {
+        baixarTexto("relatorio-" + (g.sigla || "gremio").toLowerCase() + "-" + ref + ".txt", texto);
+      }
+    });
+  });
+}
+
 function abaRelatorios(caixa, g) {
   const pode = temPapel(g.id, ["presidente", "secretario", "diretor"]);
   const lista = estado.relatorios.filter(function (r) { return r.gremio_id === g.id; });
@@ -1878,7 +1985,12 @@ function abaRelatorios(caixa, g) {
           PASTAS.map(function (c) {
             return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
           }).join("") + "</select>") + "</div>" +
-      '<div class="larga"><label>Descrição</label><textarea name="descricao" rows="4"></textarea></div>' +
+      '<div><label>Local</label><input name="local" placeholder="Ex.: quadra da escola"></div>' +
+      '<div><label>Participantes (quantidade)</label><input name="participantes" type="number" min="0"></div>' +
+      '<div class="larga"><label>Objetivo da atividade</label><textarea name="objetivo" rows="2" placeholder="Para que foi feita"></textarea></div>' +
+      '<div class="larga"><label>Como foi / descrição</label><textarea name="descricao" rows="4"></textarea></div>' +
+      '<div class="larga"><label>Resultados</label><textarea name="resultados" rows="3" placeholder="O que foi alcançado, encaminhamentos..."></textarea></div>' +
+      '<div class="larga"><label>Link das fotos (Drive/Instagram)</label><input name="link_fotos" type="url" placeholder="https://..."></div>' +
       '<div class="larga"><label>Fotos ou documento</label>' +
         '<input name="arquivo" type="file" accept="image/*,.pdf"></div>' +
     "</div>" +
@@ -1900,7 +2012,12 @@ function abaRelatorios(caixa, g) {
       '<div class="muted">' + fmtData(r.data_atividade) +
       (r.pasta ? " · " + esc(r.pasta) : "") +
       (r.publico_alcancado ? " · " + r.publico_alcancado + " pessoa(s) alcançada(s)" : "") + "</div>" +
+      (r.local ? '<div class="muted">Local: ' + esc(r.local) +
+        (r.participantes ? " · " + r.participantes + " participante(s)" : "") + "</div>" : "") +
+      (r.objetivo ? "<div><strong>Objetivo:</strong> " + esc(r.objetivo) + "</div>" : "") +
       (r.descricao ? "<div>" + esc(r.descricao) + "</div>" : "") +
+      (r.resultados ? "<div><strong>Resultados:</strong> " + esc(r.resultados) + "</div>" : "") +
+      (r.link_fotos ? '<div><a href="' + esc(r.link_fotos) + '" target="_blank" rel="noopener">Fotos da atividade</a></div>' : "") +
       (r.arquivo_path ? '<div class="muted">Arquivo anexado</div>' : "") +
       '</div><div class="acoes">' +
       (r.arquivo_path && !MODO_DEMO
@@ -1931,6 +2048,11 @@ function abaRelatorios(caixa, g) {
         gremio_id: g.id, titulo: campo(form, "titulo"),
         data_atividade: campo(form, "data_atividade"),
         descricao: campo(form, "descricao") || null,
+        objetivo: campo(form, "objetivo") || null,
+        local: campo(form, "local") || null,
+        participantes: campo(form, "participantes") === "" ? null : parseInt(campo(form, "participantes"), 10),
+        resultados: campo(form, "resultados") || null,
+        link_fotos: campo(form, "link_fotos") || null,
         publico_alcancado: pub === "" ? null : parseInt(pub, 10),
         pasta: campo(form, "pasta") || "Geral",
         arquivo_path: caminho,
