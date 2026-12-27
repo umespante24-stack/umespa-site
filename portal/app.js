@@ -914,6 +914,80 @@ function itemDemanda(d, mostrarGremio) {
   "</div></div>";
 }
 
+
+function secaoAcessos() {
+  if (!ehAdmin()) return "";
+  const papeis = [
+    ["presidente", "Presidente do grêmio (login = e-mail do grêmio)"],
+    ["secretario", "Secretário(a) do grêmio"],
+    ["tesoureiro", "Tesoureiro(a) do grêmio"],
+    ["diretor", "Diretor(a) de pasta do grêmio"],
+    ["umespa_secretaria", "UMESPA — Secretaria-Geral"],
+    ["umespa_tesouraria", "UMESPA — Tesouraria"],
+    ["umespa_gremios", "UMESPA — Grêmios Estudantis"],
+    ["umespa_comunicacao", "UMESPA — Comunicação"],
+    ["admin_umespa", "UMESPA — Admin geral (presidência)"],
+  ];
+  return '<div class="secao-titulo"><h2>Cadastrar acesso (e-mail e senha)</h2></div>' +
+    '<div class="cartao">' +
+    '<p class="muted">Você mesmo cadastra o e-mail e a senha de cada acesso e entrega para a pessoa. ' +
+    'Se o e-mail já tiver acesso, a senha é redefinida e o papel atualizado. ' +
+    'Para presidente, use o e-mail institucional do grêmio.</p>' +
+    '<form id="form-acesso"><div class="grade grade-2">' +
+      '<div><label>Nome completo *</label><input name="nome" required></div>' +
+      '<div><label>E-mail de acesso *</label><input name="email" type="email" required placeholder="gremio@exemplo.com"></div>' +
+      '<div><label>Senha (mínimo 6 caracteres) *</label><input name="senha" type="text" required minlength="6" placeholder="Senha que você vai entregar"></div>' +
+      '<div><label>Papel *</label><select name="papel">' +
+        papeis.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + "</option>"; }).join("") +
+      "</select></div>" +
+      '<div><label>Grêmio (para acessos de grêmio)</label><select name="gremio_id">' +
+        '<option value="">— nenhum / UMESPA —</option>' +
+        estado.gremios.map(function (g) {
+          return '<option value="' + g.id + '">' + esc(g.sigla || g.nome) + " — " + esc(g.escola || "") + "</option>";
+        }).join("") +
+      "</select></div>" +
+      '<div><label>Cargo (opcional)</label><input name="cargo" placeholder="Ex.: Diretor(a) de Esportes"></div>' +
+    "</div>" +
+    '<div id="acesso-msg"></div>' +
+    '<button class="btn btn-primary" type="submit" style="margin-top:14px">Salvar acesso</button>' +
+    "</form></div>";
+}
+
+function ligarAcessos() {
+  const form = document.getElementById("form-acesso");
+  if (!form) return;
+  form.addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    const msg = document.getElementById("acesso-msg");
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      if (MODO_DEMO) throw new Error("Cadastro de acesso só funciona com o Supabase conectado.");
+      const { data, error } = await sb.functions.invoke("criar-acesso", {
+        body: {
+          nome: campo(form, "nome"), email: campo(form, "email"),
+          senha: campo(form, "senha"), papel: campo(form, "papel"),
+          gremio_id: campo(form, "gremio_id") || null,
+          cargo: campo(form, "cargo") || null,
+        },
+      });
+      if (error) {
+        let detalhe = error.message;
+        try { const corpo = await error.context.json(); if (corpo && corpo.erro) detalhe = corpo.erro; } catch (e) {}
+        throw new Error(detalhe);
+      }
+      if (data && data.erro) throw new Error(data.erro);
+      msg.innerHTML = '<div class="aviso">Acesso ' + (data && data.atualizado ? "atualizado" : "criado") +
+        " para " + esc(campo(form, "email")) + ". Entregue o e-mail e a senha para a pessoa entrar.</div>";
+      form.reset();
+    } catch (e) {
+      msg.innerHTML = '<div class="erro">' + esc(e.message) + "</div>";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
 function telaInicio() {
   const abertas = estado.demandas.filter(function (d) { return d.status !== "resolvida"; });
   const prestPendentes = estado.prestacoes.filter(function (p) { return p.status === "enviada"; });
@@ -995,6 +1069,7 @@ function telaInicio() {
         "</div>";
     }
 
+    html += secaoAcessos();
     html += secaoComunicados(podePublicarComunicado());
     if (umespaPode("calendario")) html += secaoCalendarioGeral();
     else {
@@ -1105,6 +1180,7 @@ function telaInicio() {
   ligarComunicados(document);
   ligarEventos(document, null);
   ligarRelatorioMensal(document);
+  ligarAcessos();
 }
 
 function ligarAbrirGremio() {
