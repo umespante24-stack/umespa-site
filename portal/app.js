@@ -850,6 +850,49 @@ function telaLogin(mensagem, tipo) {
   });
 }
 
+
+function telaDefinirSenha(mensagem, tipo) {
+  $app.innerHTML =
+    '<div class="login-wrap"><div class="login-card">' +
+      '<div class="marca"><div class="u">U</div><div>' +
+        "<strong>UMESPA</strong>" +
+        "<span>União Municipal dos Estudantes de Paulo Afonso</span>" +
+      "</div></div>" +
+      "<h1>Criar sua senha</h1>" +
+      '<p class="muted">Você chegou pelo link do convite. Defina uma senha para entrar no Portal dos Grêmios nas próximas vezes.</p>' +
+      '<form id="form-senha">' +
+        '<label for="nova-senha">Nova senha (mínimo 6 caracteres)</label>' +
+        '<input id="nova-senha" name="senha" type="password" autocomplete="new-password" required minlength="6" placeholder="Crie sua senha">' +
+        '<label for="confirmar-senha">Confirmar senha</label>' +
+        '<input id="confirmar-senha" name="confirmar" type="password" autocomplete="new-password" required minlength="6" placeholder="Repita a senha">' +
+        (mensagem ? '<div class="' + (tipo === "ok" ? "aviso" : "erro") + '">' + esc(mensagem) + "</div>" : "") +
+        '<button class="btn btn-primary btn-block" type="submit">Salvar senha e entrar</button>' +
+      "</form>" +
+    "</div></div>";
+  document.getElementById("form-senha").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    const form = ev.target;
+    const senha = campo(form, "senha");
+    if (senha !== campo(form, "confirmar")) {
+      telaDefinirSenha("As senhas não conferem. Digite a mesma senha nos dois campos.", "erro");
+      return;
+    }
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      const { error } = await sb.auth.updateUser({ password: senha });
+      if (error) throw new Error(error.message);
+      history.replaceState(null, "", window.location.pathname);
+      estado.usuario = await db.usuarioAtual();
+      await carregarDados();
+      estado.tela = "inicio";
+      render();
+    } catch (e) {
+      telaDefinirSenha("Não foi possível salvar a senha: " + e.message, "erro");
+    }
+  });
+}
+
 /* ============================================================
    Tela inicial: painel admin ou painel do presidente
    ============================================================ */
@@ -2867,6 +2910,13 @@ function ligarVerArquivo(caixa) {
    ============================================================ */
 
 (async function iniciar() {
+  const tipoLink = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("type");
+  if (!MODO_DEMO && (tipoLink === "invite" || tipoLink === "recovery")) {
+    try {
+      const { data } = await sb.auth.getSession();
+      if (data && data.session) { telaDefinirSenha(); return; }
+    } catch (e) { /* segue para o login */ }
+  }
   try {
     estado.usuario = await db.usuarioAtual();
     if (estado.usuario) await carregarDados();
