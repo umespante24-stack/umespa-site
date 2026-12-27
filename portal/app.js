@@ -1386,6 +1386,37 @@ function abaFicha(caixa, g) {
   });
 }
 
+
+function idadeDe(nascimento) {
+  if (!nascimento) return null;
+  const n = new Date(nascimento + "T12:00:00");
+  const h = new Date();
+  let idade = h.getFullYear() - n.getFullYear();
+  if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) idade--;
+  return idade;
+}
+function seloIdade(d) {
+  const idade = idadeDe(d.data_nascimento);
+  if (idade === null) return selo("idade não informada", "selo-amarelo");
+  return selo(idade + " anos · " + (idade < 18 ? "menor de idade" : "maior de idade"),
+    idade < 18 ? "selo-amarelo" : "selo-verde");
+}
+function camposPessoa(d) {
+  d = d || {};
+  return '<div><label>E-mail pessoal</label><input name="email" type="email" value="' + esc(d.email || "") + '"></div>' +
+    '<div><label>WhatsApp</label><input name="whatsapp" value="' + esc(d.whatsapp || "") + '" placeholder="(75) 9...."></div>' +
+    '<div><label>CPF</label><input name="cpf" value="' + esc(d.cpf || "") + '" placeholder="000.000.000-00" inputmode="numeric"></div>' +
+    '<div><label>Data de nascimento</label><input name="data_nascimento" type="date" value="' + esc(d.data_nascimento || "") + '"></div>';
+}
+function dadosPessoa(form) {
+  return {
+    email: campo(form, "email") || null,
+    whatsapp: campo(form, "whatsapp") || null,
+    cpf: campo(form, "cpf") || null,
+    data_nascimento: campo(form, "data_nascimento") || null,
+  };
+}
+
 /* ---------- Diretoria ---------- */
 
 function abaDiretoria(caixa, g) {
@@ -1405,12 +1436,18 @@ function abaDiretoria(caixa, g) {
   if (!atuais.length) html += '<div class="vazio">Nenhum cargo preenchido ainda.</div>';
   atuais.forEach(function (d) {
     html += '<div class="item"><div><strong>' + esc(d.cargo) + "</strong>" +
-      "<div>" + esc(d.nome_ocupante) + "</div>" +
+      "<div>" + esc(d.nome_ocupante) + " " + seloIdade(d) + "</div>" +
+      ((d.email || d.whatsapp || d.cpf || d.data_nascimento)
+        ? '<div class="muted">' + esc([d.email, d.whatsapp,
+            d.cpf ? "CPF " + d.cpf : "",
+            d.data_nascimento ? "nasc. " + fmtData(d.data_nascimento) : ""]
+            .filter(Boolean).join(" · ")) + "</div>" : "") +
       (d.inicio ? '<div class="muted">Mandato desde ' + fmtData(d.inicio) +
         " · 2 anos, até " + fmtData(fimMandato(d.inicio)) + "</div>" : "") +
       '</div><div class="acoes">' +
       (pode
-        ? '<button class="btn btn-small btn-ghost" data-trocar="' + d.id + '">Trocar ocupante</button>' +
+        ? '<button class="btn btn-small btn-ghost" data-editar-dados="' + d.id + '">Editar dados</button>' +
+          '<button class="btn btn-small btn-ghost" data-trocar="' + d.id + '">Trocar ocupante</button>' +
           '<button class="btn btn-small btn-ghost" data-encerrar="' + d.id + '">Encerrar</button>'
         : "") +
       "</div></div>" +
@@ -1428,6 +1465,7 @@ function abaDiretoria(caixa, g) {
         '<option value="__outro">Outro cargo (digitar abaixo)</option></select></div>' +
       '<div><label>Outro cargo</label><input name="cargo_outro" placeholder="Só se escolheu “Outro”"></div>' +
       '<div><label>Nome de quem ocupa *</label><input name="nome_ocupante" required></div>' +
+      camposPessoa() +
       '<div><label>Início do mandato (2 anos)</label><input name="inicio" type="date"></div>' +
     "</div>" +
     '<button class="btn btn-primary" type="submit" style="margin-top:14px">Salvar cargo</button></form>';
@@ -1457,6 +1495,7 @@ function abaDiretoria(caixa, g) {
       await db.inserir("diretoria", {
         gremio_id: g.id, cargo: cargo,
         nome_ocupante: campo(form, "nome_ocupante"),
+        ...dadosPessoa(form),
         inicio: campo(form, "inicio") || null, atual: true,
       });
       await carregarDados();
@@ -1478,6 +1517,37 @@ function abaDiretoria(caixa, g) {
     });
   });
 
+
+  caixa.querySelectorAll("[data-editar-dados]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      const id = b.getAttribute("data-editar-dados");
+      const atual = estado.diretoria.find(function (d) { return d.id === id; });
+      const alvo = document.getElementById("troca-" + id);
+      alvo.innerHTML =
+        '<form class="cartao" style="margin:8px 0">' +
+        "<strong>Editar dados de " + esc(atual.nome_ocupante) + "</strong>" +
+        '<div class="form-grid">' +
+          '<div><label>Nome *</label><input name="nome_ocupante" required value="' + esc(atual.nome_ocupante) + '"></div>' +
+          camposPessoa(atual) +
+        "</div>" +
+        '<button class="btn btn-primary btn-small" type="submit" style="margin-top:12px">Salvar dados</button>' +
+        "</form>";
+      alvo.querySelector("form").addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        const form = ev.target;
+        try {
+          await db.atualizar("diretoria", id, {
+            nome_ocupante: campo(form, "nome_ocupante"),
+            ...dadosPessoa(form),
+          });
+          await carregarDados();
+          toast("Dados salvos.");
+          render();
+        } catch (e) { toast(e.message); }
+      });
+    });
+  });
+
   caixa.querySelectorAll("[data-trocar]").forEach(function (b) {
     b.addEventListener("click", function () {
       const id = b.getAttribute("data-trocar");
@@ -1488,6 +1558,7 @@ function abaDiretoria(caixa, g) {
         "<strong>Trocar ocupante de " + esc(atual.cargo) + "</strong>" +
         '<div class="form-grid">' +
           '<div><label>Novo ocupante *</label><input name="nome_ocupante" required></div>' +
+          camposPessoa() +
           '<div><label>Início do mandato (2 anos)</label><input name="inicio" type="date" value="' + hoje() + '"></div>' +
         "</div>" +
         '<button class="btn btn-primary btn-small" type="submit" style="margin-top:12px">Confirmar troca</button>' +
@@ -1500,6 +1571,7 @@ function abaDiretoria(caixa, g) {
           await db.inserir("diretoria", {
             gremio_id: g.id, cargo: atual.cargo,
             nome_ocupante: campo(form, "nome_ocupante"),
+            ...dadosPessoa(form),
             inicio: campo(form, "inicio") || null, atual: true,
           });
           await carregarDados();
