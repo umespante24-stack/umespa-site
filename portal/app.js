@@ -905,6 +905,10 @@ function telaDefinirSenha(mensagem, tipo) {
       if (error) throw new Error(error.message);
       history.replaceState(null, "", window.location.pathname);
       estado.usuario = await db.usuarioAtual();
+      if (estado.usuario && estado.usuario.trocar_senha) {
+        await db.atualizar("profiles", estado.usuario.id, { trocar_senha: false });
+        estado.usuario.trocar_senha = false;
+      }
       await carregarDados();
       estado.tela = "inicio";
       render();
@@ -1542,6 +1546,56 @@ function secaoDiarioOficial(g) {
 
 /* ---------- Diretoria ---------- */
 
+
+function papelDoCargo(cargo) {
+  if (cargo === "Presidente(a)") return "presidente";
+  if (cargo.indexOf("Secretário") > -1 || cargo.indexOf("Secretária") > -1) return "secretario";
+  if (cargo.indexOf("Tesoureiro") > -1 || cargo.indexOf("Tesoureira") > -1) return "tesoureiro";
+  return "diretor";
+}
+function gerarSenha() {
+  return "Gremio-" + Math.floor(100000 + Math.random() * 900000);
+}
+async function criarAcessoDiretoria(g, form, cargo) {
+  const caixa = form.querySelector("[data-criar-acesso]");
+  if (!caixa || !caixa.checked) return null;
+  const email = campo(form, "email");
+  if (!email) throw new Error("Para criar o acesso, preencha o e-mail pessoal da pessoa.");
+  const senha = gerarSenha();
+  const { data, error } = await sb.functions.invoke("criar-acesso", {
+    body: {
+      nome: campo(form, "nome_ocupante"), email: email, senha: senha,
+      papel: papelDoCargo(cargo), gremio_id: g.id, cargo: cargo, senha_gerada: true,
+    },
+  });
+  if (error) {
+    let detalhe = error.message;
+    try { const corpo = await error.context.json(); if (corpo && corpo.erro) detalhe = corpo.erro; } catch (e) {}
+    throw new Error(detalhe);
+  }
+  if (data && data.erro) throw new Error(data.erro);
+  return { email: email, senha: senha };
+}
+function mostrarAcessoCriado(g, nome, acesso) {
+  const texto = "Olá, " + nome.split(" ")[0] + "! Você foi cadastrado(a) no Portal dos Grêmios da UMESPA (" +
+    (g.sigla || g.nome) + ").\nAcesse: https://umespante24-stack.github.io/umespa-site/portal/" +
+    "\nE-mail: " + acesso.email + "\nSenha temporária: " + acesso.senha +
+    "\nNo primeiro acesso, o portal vai pedir para você criar sua senha pessoal.";
+  const caixa = document.getElementById("conteudo-aba") || document.body;
+  const div = document.createElement("div");
+  div.className = "aviso";
+  div.style.margin = "14px 0";
+  div.innerHTML = "<strong>Acesso criado para " + esc(nome) + ".</strong>" +
+    "<div>E-mail: " + esc(acesso.email) + " · Senha temporária: <strong>" + esc(acesso.senha) + "</strong></div>" +
+    '<button class="btn btn-small" style="margin-top:8px">Copiar mensagem para enviar à pessoa</button>';
+  div.querySelector("button").addEventListener("click", async function () {
+    try { await navigator.clipboard.writeText(texto); toast("Mensagem copiada."); }
+    catch (e) { toast("Não foi possível copiar automaticamente."); }
+  });
+  caixa.prepend(div);
+  div.scrollIntoView({ behavior: "smooth" });
+}
+
 function abaDiretoria(caixa, g) {
   const atuais = estado.diretoria.filter(function (d) { return d.gremio_id === g.id && d.atual; });
   const historico = estado.diretoria.filter(function (d) { return d.gremio_id === g.id && !d.atual; });
@@ -1592,6 +1646,7 @@ function abaDiretoria(caixa, g) {
       camposPessoa() +
       '<div><label>Início do mandato (2 anos)</label><input name="inicio" type="date"></div>' +
     "</div>" +
+    '<div class="larga"><label style="font-weight:400"><input type="checkbox" data-criar-acesso checked> Criar acesso ao portal para esta pessoa (e-mail pessoal + senha temporária gerada; ela troca no primeiro acesso)</label></div>' +
     '<button class="btn btn-primary" type="submit" style="margin-top:14px">Salvar cargo</button></form>';
   else html += '<p class="muted" style="margin-top:14px">Somente leitura para o seu cargo: ' +
     "quem edita a diretoria é o presidente ou o secretário.</p>";
@@ -1636,9 +1691,11 @@ function abaDiretoria(caixa, g) {
         ...dadosPessoa(form),
         inicio: campo(form, "inicio") || null, atual: true,
       });
+      const acesso = await criarAcessoDiretoria(g, form, cargo);
       await carregarDados();
       toast("Cargo salvo.");
       render();
+      if (acesso) mostrarAcessoCriado(g, campo(form, "nome_ocupante"), acesso);
     } catch (e) { toast(e.message); }
   });
 
@@ -1699,6 +1756,7 @@ function abaDiretoria(caixa, g) {
           camposPessoa() +
           '<div><label>Início do mandato (2 anos)</label><input name="inicio" type="date" value="' + hoje() + '"></div>' +
         "</div>" +
+        '<div class="larga"><label style="font-weight:400"><input type="checkbox" data-criar-acesso checked> Criar acesso ao portal para esta pessoa (e-mail pessoal + senha temporária gerada; ela troca no primeiro acesso)</label></div>' +
         '<button class="btn btn-primary btn-small" type="submit" style="margin-top:12px">Confirmar troca</button>' +
         "</form>";
       alvo.querySelector("form").addEventListener("submit", async function (ev) {
@@ -1712,9 +1770,11 @@ function abaDiretoria(caixa, g) {
             ...dadosPessoa(form),
             inicio: campo(form, "inicio") || null, atual: true,
           });
+          const acesso = await criarAcessoDiretoria(g, form, atual.cargo);
           await carregarDados();
           toast("Troca registrada.");
           render();
+          if (acesso) mostrarAcessoCriado(g, campo(form, "nome_ocupante"), acesso);
         } catch (e) { toast(e.message); }
       });
     });
@@ -3327,6 +3387,10 @@ function ligarVerArquivo(caixa) {
   }
   try {
     estado.usuario = await db.usuarioAtual();
+    if (estado.usuario && estado.usuario.trocar_senha) {
+      telaDefinirSenha("Primeiro acesso: defina sua senha pessoal para continuar.", "ok");
+      return;
+    }
     if (estado.usuario) await carregarDados();
   } catch (e) {
     estado.usuario = null;
