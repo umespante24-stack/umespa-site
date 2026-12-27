@@ -759,8 +759,9 @@ async function carregarDados() {
 
 function render() {
   if (!estado.usuario) return telaLogin();
-  if (estado.tela === "gremio" && gremioPorId(estado.gremioId)) return telaGremio();
-  return telaInicio();
+  if (estado.tela === "gremio" && gremioPorId(estado.gremioId)) telaGremio();
+  else telaInicio();
+  ligarAvisoEventos();
 }
 
 function cabecalho() {
@@ -1024,6 +1025,44 @@ function secaoControlePrestacoes() {
     " (prazo: dia 5)</h2></div>" + '<div class="cartao">' + linhas + "</div>";
 }
 
+
+/* Aviso de evento novo: aparece na tela inicial de quem é do grêmio
+   (e no painel da UMESPA) até a pessoa marcar como visto. */
+function eventosNovos() {
+  const vistos = JSON.parse(localStorage.getItem("eventosVistos-" + estado.usuario.id) || "[]");
+  return estado.eventos.filter(function (e) {
+    if (e.data_evento < hoje()) return false;
+    if (vistos.indexOf(e.id) > -1) return false;
+    if (!e.gremio_id) return !ehUmespa();
+    if (ehUmespa()) return true;
+    return estado.usuario.gremio_id === e.gremio_id;
+  }).sort(function (a, b) { return String(a.data_evento).localeCompare(String(b.data_evento)); });
+}
+function avisoEventosNovos() {
+  const novos = eventosNovos();
+  if (!novos.length) return "";
+  return '<div class="aviso" style="margin-bottom:14px">' +
+    "<strong>Novo no calendário:</strong>" +
+    novos.map(function (e) {
+      return "<div>" + esc(e.titulo) + " — " + fmtData(e.data_evento) +
+        (e.hora_inicio ? " às " + esc(e.hora_inicio) : "") +
+        (e.local ? " · " + esc(e.local) : "") +
+        (e.gremio_id ? " · " + esc(nomeGremio(e.gremio_id)) : " · UMESPA") + "</div>";
+    }).join("") +
+    '<button class="btn btn-small" id="eventos-vistos" style="margin-top:8px">Entendi, marcar como visto</button></div>';
+}
+function ligarAvisoEventos() {
+  const b = document.getElementById("eventos-vistos");
+  if (!b) return;
+  b.addEventListener("click", function () {
+    const chave = "eventosVistos-" + estado.usuario.id;
+    const vistos = JSON.parse(localStorage.getItem(chave) || "[]");
+    eventosNovos().forEach(function (e) { vistos.push(e.id); });
+    localStorage.setItem(chave, JSON.stringify(vistos));
+    render();
+  });
+}
+
 function telaInicio() {
   const abertas = estado.demandas.filter(function (d) { return d.status !== "resolvida"; });
   const prestPendentes = estado.prestacoes.filter(function (p) { return p.status === "enviada"; });
@@ -1105,6 +1144,7 @@ function telaInicio() {
         "</div>";
     }
 
+    html = html.replace('<main class="conteudo">', '<main class="conteudo">' + avisoEventosNovos());
     html += secaoControlePrestacoes();
     html += secaoAcessos();
     html += secaoComunicados(podePublicarComunicado());
@@ -1167,7 +1207,7 @@ function telaInicio() {
       return e.data_evento >= hoje();
     }).slice(0, 3);
     const respostas = g ? oficiosRespostaNaoVista(g.id).length : 0;
-    html += "<h1>Olá, " + esc(estado.usuario.nome.split(" ")[0]) + "</h1>" +
+    html += avisoEventosNovos() + "<h1>Olá, " + esc(estado.usuario.nome.split(" ")[0]) + "</h1>" +
       '<p class="muted">Você acessa como <strong>' + esc(ROTULOS_PAPEL[papel()] || papel()) +
       "</strong>" + (estado.usuario.cargo ? " (" + esc(estado.usuario.cargo) + ")" : "") +
       ". " + esc(textoDoPapel()) + "</p>" +
@@ -2151,7 +2191,7 @@ function abaInicioGremio(caixa, g) {
     return d.gremio_id === g.id && d.atual;
   }).length;
 
-  let html = avisoPrestacaoDia5(g.id) + (ehUmespa() ? "" : avisoPendenciaMes(g.id)) +
+  let html = avisoEventosNovos() + avisoPrestacaoDia5(g.id) + (ehUmespa() ? "" : avisoPendenciaMes(g.id)) +
     '<div class="grade grade-4">' +
     cartaoNumero("Demandas abertas", abertas.length, "da escola") +
     cartaoNumero("Diretoria", cargosPreenchidos + " de 13", "cargos preenchidos") +
