@@ -1489,6 +1489,9 @@ function abaFicha(caixa, g) {
         fim_mandato: campo(form, "fim_mandato") || null,
         inicio_processo_eleitoral: campo(form, "inicio_processo_eleitoral") || null,
         observacoes: campo(form, "observacoes") || null,
+        link_diario_oficial: campo(form, "link_diario_oficial") || null,
+        saldo_caixa: campo(form, "saldo_caixa") === "" ? null
+          : parseFloat(campo(form, "saldo_caixa").replace(/\./g, "").replace(",", ".")),
       });
       await carregarDados();
       toast("Ficha salva.");
